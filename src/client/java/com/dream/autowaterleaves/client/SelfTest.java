@@ -56,7 +56,7 @@ public final class SelfTest {
 		if (tick == 340) place(mc, 2);
 		if (tick == 380) server.execute(() -> {
 			ServerPlayer p = player(server);
-			bool("nobucket dry", !p.level().getBlockState(leafPos(p, 2)).getValue(BlockStateProperties.WATERLOGGED));
+			bool("nobucket dry", !p.level().getBlockState(leafPos(p, 2)).getOptionalValue(BlockStateProperties.WATERLOGGED).orElse(false));
 			bool("nobucket leaves kept", count(p, Items.OAK_LEAVES) == 15);
 		});
 
@@ -65,7 +65,7 @@ public final class SelfTest {
 		if (tick == 440) { cfg.enabled = false; place(mc, 3); }
 		if (tick == 480) server.execute(() -> {
 			ServerPlayer p = player(server);
-			bool("disabled dry", !p.level().getBlockState(leafPos(p, 3)).getValue(BlockStateProperties.WATERLOGGED));
+			bool("disabled dry", !p.level().getBlockState(leafPos(p, 3)).getOptionalValue(BlockStateProperties.WATERLOGGED).orElse(false));
 			bool("disabled bucket full", p.getInventory().getItem(5).is(Items.WATER_BUCKET));
 			AutoWaterLeavesClient.LOGGER.info("SELFTEST DONE fails={}", fails);
 		});

@@ -15,7 +15,7 @@ Minecraft **1.21.11** için Fabric modu. Yaprak koyduğunda envanterindeki **su 
 - **Mod Menu** desteği: Mods listesinden ayar ekranını açabilirsin.
 - Ayarlar: modu aç/kapat, envanterden de al, bilgi mesajları, gecikme. `config/autowaterleaves.json` dosyasına kaydedilir.
 - Tamamen istemci taraflı: sunucuda kurulu olması gerekmez.
-- **Gecikme ayarı** (0-10 tick, varsayılan 3): iş adımlara bölünür ve aralarda beklenir. Bakış yönü sunucuya ayrı paketle gönderilir, bu yüzden ViaFabricPlus ile eski sürümlü sunuculara bağlanınca da çalışır. Sunucu suyu reddederse bir kez daha dener; yine olmazsa gecikmeyi artır.
+- **Gecikme ayarı** (0-10 tick, varsayılan 3): iş adımlara bölünür ve aralarda beklenir. Kamera kısa bir an yaprağa döner ve kova normal sağ tık sırasıyla kullanılır (ekstra paket yok), böylece sunucu bunu normal oyuncu hareketi olarak görür. Sunucu suyu reddederse bir kez daha dener; yine olmazsa gecikmeyi artır.
 
 ## Kurulum
 

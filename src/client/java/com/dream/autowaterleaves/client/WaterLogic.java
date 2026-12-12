@@ -8,32 +8,34 @@ import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Yeni konan yaprağı su kovasıyla suya batırır. Sunucularda düzgün çalışsın diye iş
- * birkaç tick'e bölünür (aradaki gecikme ayarlanabilir):
+ * Yeni konan yaprağı su kovasıyla suya batırır. Sunucuların anti-cheat'ine takılmamak için
+ * normal bir oyuncunun yapacağı gibi birkaç tick'e yayılır (aradaki gecikme ayarlanabilir):
  *
- * 1. Yaprak yerleşir, gecikme kadar beklenir (sunucu yaprağı işlesin).
+ * 1. Yaprak yerleşir, gecikme kadar beklenir.
  * 2. Kova ele alınır: hotbar'daysa o slota geçilir, envanterdeyse eldeki slotla yer değiştirilir.
- * 3. Bakış yönü ayrı bir hareket paketiyle sunucuya gönderilir, sonra kova kullanılır.
- *    (Eski sürüm protokollerinde -ViaFabricPlus- kova paketi bakış yönünü taşımaz, bu yüzden şart.)
- * 4. Bakış yönü ve eldeki eşya geri alınır.
- * 5. Sunucu suyu kabul etti mi kontrol edilir, etmediyse bir kez daha denenir.
+ * 3. Kamera yaprağa çevrilir. Bakış yönü oyunun kendi hareket paketiyle sunucuya gider (ekstra paket yok).
+ * 4. Bir sonraki tick, yaprak gerçekten nişandaysa vanilla sağ tık sırası uygulanır
+ *    (useItemOn -> useItem -> el sallama).
+ * 5. Kamera ve eldeki eşya geri alınır, sunucu kabul etti mi kontrol edilir.
  */
 public final class WaterLogic {
 	private WaterLogic() {}
 
-	private enum Phase { WAIT_PLACE, EQUIP, USE, RESTORE, VERIFY }
+	private enum Phase { WAIT_PLACE, EQUIP, AIM, USE, RESTORE, VERIFY }
 
 	private static final boolean DEBUG = Boolean.getBoolean("autowaterleaves.selftest");
 	private static final ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -47,6 +49,8 @@ public final class WaterLogic {
 	private static int bucketSlot;
 	private static int selected;
 	private static boolean swapped;
+	private static float oldYRot, oldXRot;
+	private static int aimTries;
 
 	public static boolean needsWater(BlockState state) {
 		return state.getBlock() instanceof LeavesBlock
@@ -97,15 +101,33 @@ public final class WaterLogic {
 			case EQUIP -> {
 				if (!needsWater(mc.level.getBlockState(pos))) { pos = null; return; }
 				if (!equip(player, gm)) { pos = null; return; }
-				phase = Phase.USE;
+				oldYRot = player.getYRot();
+				oldXRot = player.getXRot();
+				aimTries = 0;
+				phase = Phase.AIM;
 				wait = Math.max(1, delay);
 			}
+			case AIM -> {
+				aim(player);
+				phase = Phase.USE; // bakış bir sonraki tick normal hareket paketiyle gider
+			}
 			case USE -> {
-				if (player.getMainHandItem().is(Items.WATER_BUCKET) && needsWater(mc.level.getBlockState(pos))) {
-					use(mc, player, gm);
+				if (!player.getMainHandItem().is(Items.WATER_BUCKET) || !needsWater(mc.level.getBlockState(pos))) {
+					phase = Phase.RESTORE;
+					return;
 				}
-				phase = Phase.RESTORE;
-				wait = Math.max(1, delay);
+				HitResult hr = player.pick(player.blockInteractionRange(), 1.0F, false);
+				if (hr instanceof BlockHitResult bhr && hr.getType() == HitResult.Type.BLOCK && bhr.getBlockPos().equals(pos)) {
+					use(player, gm, bhr);
+					player.setYRot(oldYRot); // kamerayı hemen geri çevir, eşya gecikmeyle döner
+					player.setXRot(oldXRot);
+					phase = Phase.RESTORE;
+					wait = Math.max(1, delay);
+				} else if (++aimTries < 3) {
+					aim(player); // fare oynadı ya da önü kapalı, tekrar nişan al
+				} else {
+					phase = Phase.RESTORE;
+				}
 			}
 			case RESTORE -> {
 				restore(mc, player, gm);
@@ -160,24 +182,26 @@ public final class WaterLogic {
 		return true;
 	}
 
-	private static void use(Minecraft mc, LocalPlayer player, MultiPlayerGameMode gm) {
-		float oldY = player.getYRot();
-		float oldX = player.getXRot();
+	private static void aim(LocalPlayer player) {
 		float[] rot = lookAt(player, Vec3.atCenterOf(pos));
-
-		// Bakışı önce ayrı paketle sunucuya bildir, sonra kovayı kullan
-		mc.getConnection().send(new ServerboundMovePlayerPacket.Rot(rot[0], rot[1], player.onGround(), player.horizontalCollision));
 		player.setYRot(rot[0]);
 		player.setXRot(rot[1]);
-		gm.useItem(player, InteractionHand.MAIN_HAND);
-		player.setYRot(oldY);
-		player.setXRot(oldX);
+	}
+
+	/** Vanilla sağ tık sırası: önce bloğa kullan, olmazsa eşyayı kullan, sonra el salla. */
+	private static void use(LocalPlayer player, MultiPlayerGameMode gm, BlockHitResult hit) {
+		InteractionResult r = gm.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+		if (!r.consumesAction() && !(r instanceof InteractionResult.Fail)) {
+			r = gm.useItem(player, InteractionHand.MAIN_HAND);
+		}
+		if (r instanceof InteractionResult.Success ok && ok.swingSource() == InteractionResult.SwingSource.CLIENT) {
+			player.swing(InteractionHand.MAIN_HAND);
+		}
 	}
 
 	private static void restore(Minecraft mc, LocalPlayer player, MultiPlayerGameMode gm) {
-		// Sunucudaki bakış yönünü oyuncunun gerçek bakışına geri döndür
-		mc.getConnection().send(new ServerboundMovePlayerPacket.Rot(
-			player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
+		player.setYRot(oldYRot);
+		player.setXRot(oldXRot);
 		if (swapped) {
 			gm.handleInventoryMouseClick(player.inventoryMenu.containerId, bucketSlot, selected, ClickType.SWAP, player);
 			swapped = false;
