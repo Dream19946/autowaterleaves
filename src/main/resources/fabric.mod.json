@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "autowaterleaves",
+	"version": "${version}",
+	"name": "Auto Water Leaves",
+	"description": "Yaprak koyduğunda envanterindeki su kovasıyla yaprağı otomatik suya batırır, sonra elindeki eşyayı geri verir.",
+	"authors": ["Dream"],
+	"contact": {
+		"homepage": "https://github.com/Dream19946/autowaterleaves",
+		"sources": "https://github.com/Dream19946/autowaterleaves",
+		"issues": "https://github.com/Dream19946/autowaterleaves/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/autowaterleaves/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.dream.autowaterleaves.client.AutoWaterLeavesClient"],
+		"modmenu": ["com.dream.autowaterleaves.client.ModMenuIntegration"]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}
