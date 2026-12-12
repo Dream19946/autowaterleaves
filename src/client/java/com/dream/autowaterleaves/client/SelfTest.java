@@ -43,12 +43,12 @@ public final class SelfTest {
 
 		// 1) Kova ana envanterde (slot 20), elde yaprak (slot 0)
 		if (tick == 100) server.execute(() -> setup(server, 0, 20));
-		if (tick == 140) place(mc, 0);
-		if (tick == 180) server.execute(() -> check(server, "inv", 0, 0, 20));
+		if (tick == 115) place(mc, 0);
+		if (tick == 190) server.execute(() -> check(server, "inv", 0, 0, 20));
 
 		// 2) Kova hotbar'da (slot 6), elde yaprak (slot 2)
 		if (tick == 200) server.execute(() -> setup(server, 2, 6));
-		if (tick == 240) place(mc, 1);
+		if (tick == 215) place(mc, 1);
 		if (tick == 280) server.execute(() -> check(server, "hotbar", 1, 2, 6));
 
 		// 3) Kova yok: yaprak kuru kalmalı
@@ -127,6 +127,7 @@ public final class SelfTest {
 			boolean rot = Math.abs(mc.player.getYRot() - startYRot) < 0.01 && Math.abs(mc.player.getXRot() - startXRot) < 0.01;
 			bool(name + " camera restored", rot);
 			bool(name + " client selected back", mc.player.getInventory().getSelectedSlot() == leafSlot);
+			bool(name + " inventory closed", mc.screen == null);
 		});
 	}
 

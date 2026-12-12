@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -26,7 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * normal bir oyuncunun yapacağı gibi birkaç tick'e yayılır (aradaki gecikme ayarlanabilir):
  *
  * 1. Yaprak yerleşir, gecikme kadar beklenir.
- * 2. Kova ele alınır: hotbar'daysa o slota geçilir, envanterdeyse eldeki slotla yer değiştirilir.
+ * 2. Kova ele alınır: hotbar'daysa o slota geçilir. Envanterdeyse envanter ekranı açılır,
+ *    kova eldeki hotbar slotuyla yer değiştirir, envanter kapanır (geri koyarken de aynısı).
  * 3. Kamera yaprağa çevrilir. Bakış yönü oyunun kendi hareket paketiyle sunucuya gider (ekstra paket yok).
  * 4. Bir sonraki tick, yaprak gerçekten nişandaysa vanilla sağ tık sırası uygulanır
  *    (useItemOn -> useItem -> el sallama).
@@ -35,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 public final class WaterLogic {
 	private WaterLogic() {}
 
-	private enum Phase { WAIT_PLACE, EQUIP, AIM, USE, RESTORE, VERIFY }
+	private enum Phase { WAIT_PLACE, EQUIP, SWAP_IN, CLOSE_IN, AIM, USE, RESTORE, SWAP_OUT, CLOSE_OUT, VERIFY }
 
 	private static final boolean DEBUG = Boolean.getBoolean("autowaterleaves.selftest");
 	private static final ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -100,10 +102,22 @@ public final class WaterLogic {
 			}
 			case EQUIP -> {
 				if (!needsWater(mc.level.getBlockState(pos))) { pos = null; return; }
-				if (!equip(player, gm)) { pos = null; return; }
+				if (!equip(mc, player)) { pos = null; return; }
 				oldYRot = player.getYRot();
 				oldXRot = player.getXRot();
 				aimTries = 0;
+				phase = swapped ? Phase.SWAP_IN : Phase.AIM;
+				wait = Math.max(1, delay);
+			}
+			case SWAP_IN -> {
+				if (!(mc.screen instanceof InventoryScreen)) { swapped = false; pos = null; return; } // oyuncu kapattı
+				// Envanterdeki kovayı eldeki hotbar slotuyla yer değiştir (envanter açıkken)
+				gm.handleInventoryMouseClick(player.inventoryMenu.containerId, bucketSlot, selected, ClickType.SWAP, player);
+				phase = Phase.CLOSE_IN;
+				wait = Math.max(1, delay);
+			}
+			case CLOSE_IN -> {
+				closeInventory(mc);
 				phase = Phase.AIM;
 				wait = Math.max(1, delay);
 			}
@@ -130,9 +144,33 @@ public final class WaterLogic {
 				}
 			}
 			case RESTORE -> {
-				restore(mc, player, gm);
+				player.setYRot(oldYRot);
+				player.setXRot(oldXRot);
+				if (swapped) {
+					if (mc.screen == null) mc.setScreen(new InventoryScreen(player));
+					phase = Phase.SWAP_OUT;
+					wait = Math.max(1, delay);
+				} else {
+					if (bucketSlot != selected) player.getInventory().setSelectedSlot(selected);
+					phase = Phase.VERIFY;
+					wait = 6; // sunucunun cevabı gelsin
+				}
+			}
+			case SWAP_OUT -> {
+				if (!(mc.screen instanceof InventoryScreen)) {
+					if (mc.screen == null) mc.setScreen(new InventoryScreen(player)); // tekrar aç, sonraki tick dene
+					wait = Math.max(1, delay);
+					return;
+				}
+				gm.handleInventoryMouseClick(player.inventoryMenu.containerId, bucketSlot, selected, ClickType.SWAP, player);
+				swapped = false;
+				phase = Phase.CLOSE_OUT;
+				wait = Math.max(1, delay);
+			}
+			case CLOSE_OUT -> {
+				closeInventory(mc);
 				phase = Phase.VERIFY;
-				wait = 6; // sunucunun cevabı gelsin
+				wait = 6;
 			}
 			case VERIFY -> {
 				if (!needsWater(mc.level.getBlockState(pos))) {
@@ -149,9 +187,9 @@ public final class WaterLogic {
 		}
 	}
 
-	/** Kovayı ele al. @return false ise iptal */
-	private static boolean equip(LocalPlayer player, MultiPlayerGameMode gm) {
-		if (player.containerMenu != player.inventoryMenu) return false; // bir menü açık
+	/** Kovayı bul ve ele almaya başla. @return false ise iptal */
+	private static boolean equip(Minecraft mc, LocalPlayer player) {
+		if (player.containerMenu != player.inventoryMenu) return false; // başka bir menü açık
 		if (!player.inventoryMenu.getCarried().isEmpty()) return false;
 
 		Inventory inv = player.getInventory();
@@ -175,11 +213,15 @@ public final class WaterLogic {
 		if (bucketSlot < 9) {
 			inv.setSelectedSlot(bucketSlot); // useItem seçili slotu sunucuya kendisi bildirir
 		} else {
-			// Envanterdeki kovayı eldeki hotbar slotuyla yer değiştir
-			gm.handleInventoryMouseClick(player.inventoryMenu.containerId, bucketSlot, selected, ClickType.SWAP, player);
+			if (mc.screen != null) return false; // sohbet vs. açıkken envanteri açma
+			mc.setScreen(new InventoryScreen(player)); // swap envanter açıkken yapılacak
 			swapped = true;
 		}
 		return true;
+	}
+
+	private static void closeInventory(Minecraft mc) {
+		if (mc.screen instanceof InventoryScreen screen) screen.onClose();
 	}
 
 	private static void aim(LocalPlayer player) {
@@ -196,17 +238,6 @@ public final class WaterLogic {
 		}
 		if (r instanceof InteractionResult.Success ok && ok.swingSource() == InteractionResult.SwingSource.CLIENT) {
 			player.swing(InteractionHand.MAIN_HAND);
-		}
-	}
-
-	private static void restore(Minecraft mc, LocalPlayer player, MultiPlayerGameMode gm) {
-		player.setYRot(oldYRot);
-		player.setXRot(oldXRot);
-		if (swapped) {
-			gm.handleInventoryMouseClick(player.inventoryMenu.containerId, bucketSlot, selected, ClickType.SWAP, player);
-			swapped = false;
-		} else if (bucketSlot != selected) {
-			player.getInventory().setSelectedSlot(selected);
 		}
 	}
 

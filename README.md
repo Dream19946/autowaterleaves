@@ -6,7 +6,7 @@ Minecraft **1.21.11** için Fabric modu. Yaprak koyduğunda envanterindeki **su 
 
 ## Özellikler
 
-- Yaprak koyunca su kovasını hotbar'dan seçer ya da envanterden eline alır, yaprağa kullanır, sonra eski eşyanı ve bakış yönünü geri getirir.
+- Yaprak koyunca su kovasını hotbar'dan seçer; kova envanterdeyse envanteri açıp hotbar'daki slotunla yer değiştirir, envanteri kapatır; yaprağa kullanır, sonra eski eşyanı ve bakış yönünü geri getirir.
 - Boş kova, su kovasının alındığı yere geri döner.
 - Su kovası yoksa ekranın altında uyarı verir.
 - **Tuşlar** (Ayarlar → Kontroller → Auto Water Leaves):
