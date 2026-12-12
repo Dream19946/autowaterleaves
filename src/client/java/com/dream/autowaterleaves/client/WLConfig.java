@@ -21,6 +21,8 @@ public class WLConfig {
 	public boolean useInventory = true;
 	/** Ekranın altında bilgi mesajı göster. */
 	public boolean showMessages = true;
+	/** Adımlar arası bekleme (tick, 20 tick = 1 saniye). Sunucuda çalışmazsa artır. */
+	public int delayTicks = 3;
 
 	public static WLConfig get() {
 		if (instance == null) load();

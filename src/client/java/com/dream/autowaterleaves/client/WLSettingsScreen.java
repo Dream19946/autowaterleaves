@@ -35,8 +35,17 @@ public class WLSettingsScreen extends Screen {
 			b.setMessage(label("Bilgi mesajları", cfg.showMessages));
 		}).bounds(x, y + 48, 200, 20).build());
 
+		addRenderableWidget(Button.builder(delayLabel(cfg.delayTicks), b -> {
+			cfg.delayTicks = (cfg.delayTicks + 1) % 11; // 0..10, sağ tık yok: sona gelince başa döner
+			b.setMessage(delayLabel(cfg.delayTicks));
+		}).bounds(x, y + 72, 200, 20).build());
+
 		addRenderableWidget(Button.builder(Component.literal("Bitti"), b -> onClose())
-			.bounds(x, y + 84, 200, 20).build());
+			.bounds(x, y + 108, 200, 20).build());
+	}
+
+	private static Component delayLabel(int ticks) {
+		return Component.literal("Gecikme: " + ticks + " tick (" + (ticks * 50) + " ms)");
 	}
 
 	private static Component label(String name, boolean on) {

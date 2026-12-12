@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -30,10 +29,6 @@ public class AutoWaterLeavesClient implements ClientModInitializer {
 	private static KeyMapping toggleKey;
 	private static KeyMapping settingsKey;
 
-	/** Konulmasını beklediğimiz yaprağın yeri ve kaç tick'tir beklediğimiz. */
-	private static BlockPos pendingPos;
-	private static int pendingTicks;
-
 	@Override
 	public void onInitializeClient() {
 		WLConfig.load();
@@ -48,8 +43,7 @@ public class AutoWaterLeavesClient implements ClientModInitializer {
 			if (!level.isClientSide() || !WLConfig.get().enabled) return InteractionResult.PASS;
 			ItemStack stack = player.getItemInHand(hand);
 			if (stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof LeavesBlock) {
-				pendingPos = new BlockPlaceContext(player, hand, stack, hit).getClickedPos();
-				pendingTicks = 0;
+				WaterLogic.queue(new BlockPlaceContext(player, hand, stack, hit).getClickedPos());
 			}
 			return InteractionResult.PASS;
 		});
@@ -73,18 +67,10 @@ public class AutoWaterLeavesClient implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new WLSettingsScreen(null));
 		}
 
-		if (pendingPos == null) return;
-		if (mc.level == null || mc.player == null || !WLConfig.get().enabled) {
-			pendingPos = null;
+		if (!WLConfig.get().enabled) {
+			WaterLogic.reset();
 			return;
 		}
-		// Yaprak yerleşince (istemci tahmini ya da sunucu cevabı) suyla doldur
-		if (WaterLogic.needsWater(mc.level.getBlockState(pendingPos))) {
-			BlockPos pos = pendingPos;
-			pendingPos = null;
-			WaterLogic.waterLeaf(pos);
-		} else if (++pendingTicks > 10) {
-			pendingPos = null; // yaprak hiç konmadı
-		}
+		WaterLogic.tick(mc);
 	}
 }

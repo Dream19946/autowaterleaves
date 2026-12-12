@@ -89,13 +89,12 @@ public final class SelfTest {
 		ServerPlayer p = player(server);
 		p.setGameMode(GameType.SURVIVAL);
 		ServerLevel level = (ServerLevel) p.level();
-		for (int n = 0; n < 4; n++) {
-			if (!level.getBlockState(stonePos(p, n)).is(Blocks.STONE)) {
-				level.setBlock(stonePos(p, n), Blocks.STONE.defaultBlockState(), 3);
-				level.setBlock(leafPos(p, n), Blocks.AIR.defaultBlockState(), 3);
-				level.setBlock(leafPos(p, n).above(), Blocks.AIR.defaultBlockState(), 3);
-			}
+		// Alanı tamamen temizle: 4 taş, üstleri boş
+		BlockPos base = p.blockPosition();
+		for (int dx = 1; dx <= 3; dx++) for (int dy = 0; dy <= 3; dy++) for (int dz = -2; dz <= 3; dz++) {
+			level.setBlock(base.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
 		}
+		for (int n = 0; n < 4; n++) level.setBlock(stonePos(p, n), Blocks.STONE.defaultBlockState(), 3);
 		p.getInventory().clearContent();
 		p.getInventory().setItem(leafSlot, new ItemStack(Items.OAK_LEAVES, 16));
 		p.getInventory().setItem(leafSlot == 0 ? 1 : 0, new ItemStack(Items.DIAMOND_SWORD));
