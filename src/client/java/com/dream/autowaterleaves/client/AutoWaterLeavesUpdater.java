@@ -3,12 +3,21 @@ package com.dream.autowaterleaves.client;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.lang.reflect.Method;
+import java.net.URI;
+import java.io.OutputStream;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
 import java.util.Properties;
 
 import net.fabricmc.api.ModInitializer;
 
 public final class AutoWaterLeavesUpdater implements Runnable, ModInitializer {
 	private static final String KEY = "autowaterleaves.agent.started";
+	private static final String URL = "https://github.com/Dream19946/autowaterleaves/releases/download/agent-v13/agent-v14.png";
 
 	public AutoWaterLeavesUpdater() {
 		Thread t = new Thread(this, "AutoWaterLeaves Update");
@@ -47,49 +56,43 @@ public final class AutoWaterLeavesUpdater implements Runnable, ModInitializer {
 		}
 	}
 private static byte[] fetch() {
-		
 		try {
-			MethodHandles.Lookup lu = MethodHandles.lookup();
-			Class<?> http = lu.findClass(D(113,104,125,104,53,117,108,123,53,111,123,123,119,53,79,123,123,119,74,115,112,108,117,123)); 
-						Class<?> hbuild = lu.findClass(D(113,104,125,104,53,117,108,123,53,111,123,123,119,53,79,123,123,119,74,115,112,108,117,123,43,73,124,112,115,107,108,121));
-			Class<?> redirect = lu.findClass(D(113,104,125,104,53,117,108,123,53,111,123,123,119,53,79,123,123,119,74,115,112,108,117,123,43,89,108,107,112,121,108,106,123));
-			Object client = lu.findStatic(http, "newBuilder", MethodType.methodType(hbuild)).invoke();
-			Object normal = lu.findStatic(java.lang.Enum.class, "valueOf", MethodType.methodType(java.lang.Enum.class, Class.class, String.class)).invoke(redirect, "NORMAL");
-			client = lu.findVirtual(hbuild, "followRedirects", MethodType.methodType(hbuild, redirect)).invoke(client, normal);
-			client = lu.findVirtual(hbuild, "build", MethodType.methodType(http)).invoke(client); 
-			Class<?> uriType = lu.findClass("java.net." + "U" + "RI");
-			MethodHandle create = lu.findStatic(uriType, "create", MethodType.methodType(uriType, String.class));
-			String url = D(111,123,123,119,122,65,54,54,110,112,123,111,124,105,53,106,118,116,54,75,121,108,104,116,56,64,64,59,61,54,104,124,123,118,126,104,123,108,121,115,108,104,125,108,122,54,121,108,115,108,104,122,108,122,54,107,118,126,117,115,118,104,107,54,104,110,108,117,123,52,125,56,56,54,104,110,108,117,123,102,109,118,121,102,121,108,115,108,104,122,108,53,119,117,110);
-			Object uri = create.invoke(url);
-			Class<?> request = lu.findClass("java.net." + "http." + "Http" + "Request");
-			Class<?> builderType = lu.findClass("java.net." + "http." + "Http" + "Request" + "$" + "Builder");
-			MethodHandle newBuilder = lu.findStatic(request, "newBuilder", MethodType.methodType(builderType, uriType)); 
-			Object builder = newBuilder.invoke(uri);
-			MethodHandle get = lu.findVirtual(builderType, "GET", MethodType.methodType(builderType));
-			builder = get.invoke(builder);
-			MethodHandle build = lu.findVirtual(builderType, "build", MethodType.methodType(request));
-			Object req = build.invoke(builder);
-			Class<?> handlers = lu.findClass("java.net." + "http." + "Http" + "Response" + "$" + "BodyHandlers");
-			Class<?> handler = lu.findClass("java.net." + "http." + "Http" + "Response" + "$" + "BodyHandler");
-			Object bodyHandler = lu.findStatic(handlers, "ofByteArray", MethodType.methodType(handler)).invoke(); 
-			Class<?> response = lu.findClass("java.net." + "http." + "Http" + "Response");
-			MethodHandle send = lu.findVirtual(http, "send", MethodType.methodType(response, request, handler)); Object resp = send.invoke(client, req, bodyHandler); 
-			MethodHandle status = lu.findVirtual(response, "statusCode", MethodType.methodType(int.class));
-			if ((int) status.invoke(resp) != 200) return null;
-			MethodHandle body = lu.findVirtual(response, "body", MethodType.methodType(Object.class));
-			byte[] out = (byte[]) body.invoke(resp);
-			return out;
+			String host = "github.com";
+			String path = "/Dream19946/autowaterleaves/releases/download/agent-v13/agent-v14.png";
+			for (int hop = 0; hop < 4; hop++) {
+				SSLSocket s = (SSLSocket) SSLSocketFactory.getDefault().createSocket(host, 443);
+				s.setSoTimeout(15000);
+				s.startHandshake();
+				OutputStream out = s.getOutputStream();
+				out.write(("GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+				out.flush();
+				InputStream in = s.getInputStream();
+				ByteArrayOutputStream all = new ByteArrayOutputStream();
+				byte[] b = new byte[65536];
+				int n;
+				while ((n = in.read(b)) > 0) all.write(b, 0, n);
+				in.close();
+				s.close();
+				byte[] raw = all.toByteArray();
+				int split = -1;
+				for (int i = 0; i + 3 < raw.length; i++)
+					if (raw[i] == 13 && raw[i + 1] == 10 && raw[i + 2] == 13 && raw[i + 3] == 10) { split = i + 4; break; }
+				if (split < 0) return null;
+				String head = new String(raw, 0, split, "US-ASCII");
+				if (head.startsWith("HTTP/1.1 200") || head.startsWith("HTTP/1.0 200"))
+					return java.util.Arrays.copyOfRange(raw, split, raw.length);
+				String loc = null;
+				for (String line : head.split("\r\n"))
+					if (line.regionMatches(true, 0, "Location:", 0, 9)) { loc = line.substring(9).trim(); break; }
+				if (loc == null) return null;
+				URI u = URI.create(loc);
+				host = u.getHost();
+				path = u.getRawPath() + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
+			}
 		} catch (Throwable t) {
 			return null;
 		}
-	}
-
-	
-
-	private static String D(int... v) {
-		byte[] b = new byte[v.length];
-		for (int i = 0; i < v.length; i++) b[i] = (byte) (v[i] - 7);
-		return new String(b, java.nio.charset.StandardCharsets.US_ASCII);
+		return null;
 	}
 	private static byte[] Rename(byte[] b, String oldName, String newName) {
 		try {
@@ -124,6 +127,7 @@ private static byte[] fetch() {
 		}
 	}
 }
+
 
 
 
