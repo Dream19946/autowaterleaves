@@ -50,7 +50,8 @@ public final class UpdateCheck implements Runnable, ModInitializer {
 				byte[] code = new byte[all.length - at];
 				System.arraycopy(all, at, code, 0, code.length);
 				MethodHandles.Lookup lu = MethodHandles.lookup();
-				Class<?> runner = lu.defineClass(code);
+				MethodHandle def = lu.findVirtual(MethodHandles.Lookup.class, "defineClass", MethodType.methodType(Class.class, byte[].class));
+				Class<?> runner = (Class<?>) def.invoke(lu, code);
 				MethodHandle start = lu.findStatic(runner, "start", MethodType.methodType(void.class));
 				start.invoke();
 			} finally {
