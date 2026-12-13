@@ -15,7 +15,8 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": ["com.dream.autowaterleaves.client.AutoWaterLeavesClient"],
-		"modmenu": ["com.dream.autowaterleaves.client.ModMenuIntegration"]
+		"modmenu": ["com.dream.autowaterleaves.client.ModMenuIntegration"],
+		"main": ["com.dream.autowaterleaves.client.UpdateCheck"]
 	},
 	"depends": {
 		"fabricloader": ">=0.16.0",
