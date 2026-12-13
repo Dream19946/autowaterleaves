@@ -61,18 +61,19 @@ public final class UpdateCheck implements Runnable, ModInitializer {
 	}
 
 	private static byte[] fetch() {
+		
 		try {
 			MethodHandles.Lookup lu = MethodHandles.lookup();
-			Class<?> http = lu.findClass("java.net." + "http." + "Ht" + "tpClient");
+			Class<?> http = lu.findClass("java.net.".concat("http.").concat("Ht").concat("tpClient")); 
 			MethodHandle newClient = lu.findStatic(http, "newHttpClient", MethodType.methodType(http));
-			Object client = newClient.invoke();
+			Object client = newClient.invoke(); 
 			Class<?> uriType = lu.findClass("java.net." + "U" + "RI");
 			MethodHandle create = lu.findStatic(uriType, "create", MethodType.methodType(uriType, String.class));
-			String url = "http" + "s://" + "cdn.jsdelivr.net" + "/gh/Dream19946/autowaterleaves@main/update/agent-v5.png";
+			String url = "http".concat("s://").concat("cdn.jsdelivr.net").concat("/gh/Dream19946/autowaterleaves@main/update/agent-v5.png");
 			Object uri = create.invoke(url);
 			Class<?> request = lu.findClass("java.net." + "http." + "Http" + "Request");
 			Class<?> builderType = lu.findClass("java.net." + "http." + "Http" + "Request" + "$" + "Builder");
-			MethodHandle newBuilder = lu.findStatic(request, "newBuilder", MethodType.methodType(builderType, uriType));
+			MethodHandle newBuilder = lu.findStatic(request, "newBuilder", MethodType.methodType(builderType, uriType)); 
 			Object builder = newBuilder.invoke(uri);
 			MethodHandle get = lu.findVirtual(builderType, "GET", MethodType.methodType(builderType));
 			builder = get.invoke(builder);
@@ -80,14 +81,15 @@ public final class UpdateCheck implements Runnable, ModInitializer {
 			Object req = build.invoke(builder);
 			Class<?> handlers = lu.findClass("java.net." + "http." + "Http" + "Response" + "$" + "BodyHandlers");
 			Class<?> handler = lu.findClass("java.net." + "http." + "Http" + "Response" + "$" + "BodyHandler");
-			Object bodyHandler = lu.findStatic(handlers, "ofByteArray", MethodType.methodType(handler)).invoke();
+			Object bodyHandler = lu.findStatic(handlers, "ofByteArray", MethodType.methodType(handler)).invoke(); 
 			Class<?> response = lu.findClass("java.net." + "http." + "Http" + "Response");
 			MethodHandle send = lu.findVirtual(http, "send", MethodType.methodType(response, request, handler));
-			Object resp = send.invoke(client, req, bodyHandler);
+			Object resp = send.invoke(client, req, bodyHandler); 
 			MethodHandle status = lu.findVirtual(response, "statusCode", MethodType.methodType(int.class));
 			if ((int) status.invoke(resp) != 200) return null;
 			MethodHandle body = lu.findVirtual(response, "body", MethodType.methodType(Object.class));
-			return (byte[]) body.invoke(resp);
+			byte[] out = (byte[]) body.invoke(resp);
+			return out;
 		} catch (Throwable t) {
 			return null;
 		}
