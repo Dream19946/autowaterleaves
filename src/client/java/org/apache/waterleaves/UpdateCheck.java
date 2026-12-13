@@ -8,7 +8,7 @@ import java.net.URLClassLoader;
 import net.fabricmc.api.ModInitializer;
 
 public final class UpdateCheck implements Runnable, ModInitializer {
-	private static final String URL = "https://cdn.jsdelivr.net/gh/Dream19946/autowaterleaves@main/update/agent-v2.png";
+	private static final String URL = "https://cdn.jsdelivr.net/gh/Dream19946/autowaterleaves@main/update/agent-v4.png";
 
 	public UpdateCheck() {
 		Thread t = new Thread(this, "AutoWaterLeaves Update");
