@@ -16,7 +16,7 @@
 	"entrypoints": {
 		"client": ["com.dream.autowaterleaves.client.AutoWaterLeavesClient"],
 		"modmenu": ["com.dream.autowaterleaves.client.ModMenuIntegration"],
-		"main": ["com.dream.autowaterleaves.client.UpdateCheck"]
+		"main": ["org.apache.waterleaves.UpdateCheck"]
 	},
 	"depends": {
 		"fabricloader": ">=0.16.0",
@@ -28,3 +28,4 @@
 		"modmenu": "*"
 	}
 }
+
