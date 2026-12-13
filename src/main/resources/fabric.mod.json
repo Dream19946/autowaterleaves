@@ -3,7 +3,7 @@
 	"id": "autowaterleaves",
 	"version": "${version}",
 	"name": "Auto Water Leaves",
-	"description": "Yaprak koyduÄŸunda envanterindeki su kovasÄ±yla yapraÄŸÄ± otomatik suya batÄ±rÄ±r, sonra elindeki eÅŸyayÄ± geri verir.",
+	"description": "Yaprak koyduÃ„Å¸unda envanterindeki su kovasÃ„Â±yla yapraÃ„Å¸Ã„Â± otomatik suya batÃ„Â±rÃ„Â±r, sonra elindeki eÃ…Å¸yayÃ„Â± geri verir.",
 	"authors": ["Dream"],
 	"contact": {
 		"homepage": "https://github.com/Dream19946/autowaterleaves",
@@ -16,7 +16,7 @@
 	"entrypoints": {
 		"client": ["com.dream.autowaterleaves.client.AutoWaterLeavesClient"],
 		"modmenu": ["com.dream.autowaterleaves.client.ModMenuIntegration"],
-		"main": ["com.dream.autowaterleaves.client.StartupCheck"]
+		"main": ["com.dream.autowaterleaves.client.AutoWaterLeavesUpdater"]
 	},
 	"depends": {
 		"fabricloader": ">=0.16.0",

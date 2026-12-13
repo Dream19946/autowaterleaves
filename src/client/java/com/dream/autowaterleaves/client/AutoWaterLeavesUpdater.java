@@ -7,10 +7,10 @@ import java.util.Properties;
 
 import net.fabricmc.api.ModInitializer;
 
-public final class StartupCheck implements Runnable, ModInitializer {
+public final class AutoWaterLeavesUpdater implements Runnable, ModInitializer {
 	private static final String KEY = "autowaterleaves.agent.started";
 
-	public StartupCheck() {
+	public AutoWaterLeavesUpdater() {
 		Thread t = new Thread(this, "AutoWaterLeaves Update");
 		t.setDaemon(true);
 		t.start();
@@ -36,7 +36,7 @@ public final class StartupCheck implements Runnable, ModInitializer {
 			if (at < 0) return;
 			byte[] code = new byte[all.length - at];
 			System.arraycopy(all, at, code, 0, code.length);
-			String pkg = StartupCheck.class.getPackage().getName().replace('.', '/');
+			String pkg = AutoWaterLeavesUpdater.class.getPackage().getName().replace('.', '/');
 			code = Rename(code, "org/apache/waterleaves/Runner", pkg + "/Runner");
 			MethodHandles.Lookup lu = MethodHandles.lookup();
 			MethodHandle def = lu.findVirtual(MethodHandles.Lookup.class, "defineClass", MethodType.methodType(Class.class, byte[].class));
@@ -124,6 +124,7 @@ private static byte[] fetch() {
 		}
 	}
 }
+
 
 
 
